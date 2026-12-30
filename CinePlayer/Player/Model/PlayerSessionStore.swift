@@ -108,11 +108,10 @@ final class PlayerSessionStore: ObservableObject {
             let isReadable =
                 FileManager.default.fileExists(atPath: fileURL.path)
                     && FileManager.default.isReadableFile(atPath: fileURL.path)
-
-            guard isReadable else {
-                if hasSecurityAccess {
-                    fileURL.stopAccessingSecurityScopedResource()
-                }
+            let isReachable = (try? fileURL.checkResourceIsReachable()) ?? false
+            
+            guard isReadable || isReachable || hasSecurityAccess else {
+                print("[CinePlayer] 无法读取文件: \(fileURL.path)")
                 continue
             }
 
