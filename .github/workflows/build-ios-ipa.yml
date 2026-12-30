@@ -1,0 +1,48 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: xcode-27
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download and extract Frameworks.zip
+        run: |
+          curl --fail --location -O https://github.com/cinemore/CinePlayer-Apple/releases/download/v2.0.0/Frameworks.zip
+          curl --fail --location -O https://github.com/cinemore/CinePlayer-Apple/releases/download/v2.0.0/Frameworks.zip.sha256
+          shasum -a 256 -c Frameworks.zip.sha256
+          unzip -q Frameworks.zip
+
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild -list -project CinePlayer.xcodeproj
+          SCHEME=$(xcodebuild -list -project CinePlayer.xcodeproj -json | python3 -c "import sys, json; schemes = json.load(sys.stdin)['project']['schemes']; ios = [s for s in schemes if 'ios' in s.lower()]; print(ios[0] if ios else ('CinePlayer' if 'CinePlayer' in schemes else schemes[0]))")
+          echo "Using scheme: $SCHEME"
+          xcodebuild build \
+            -project CinePlayer.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES
+
+      - name: Package IPA
+        run: |
+          APP_PATH=$(find build/DerivedData/Build/Products/Release-iphoneos -maxdepth 2 -name "*.app" | head -n 1)
+          echo "Found app: $APP_PATH"
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          cd build && zip -qry CinePlayer-iOS-unsigned.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CinePlayer-iOS-unsigned-ipa
+          path: build/CinePlayer-iOS-unsigned.ipaname: Build iOS IPA
