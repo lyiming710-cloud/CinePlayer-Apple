@@ -113,7 +113,7 @@ struct PlayerOpenView: View {
         )
         .fileImporter(
             isPresented: $showFileImporter,
-            allowedContentTypes: [.movie, .video, .mpeg4Movie, .quickTimeMovie, .avi, .data],
+            allowedContentTypes: [.item],
             allowsMultipleSelection: false
         ) { result in
             if case .success(let urls) = result, let url = urls.first {
