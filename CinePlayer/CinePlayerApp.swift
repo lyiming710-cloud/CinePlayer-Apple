@@ -18,7 +18,15 @@ struct CinePlayerApp: App {
         do {
             return try ModelContainer(for: PlaybackHistoryRecord.self,
                                       configurations: ModelConfiguration(isStoredInMemoryOnly: inMemory))
-        } catch { fatalError("无法打开播放历史：\(error)") }
+       } catch {
+            print("[CinePlayer] 无法打开本地播放历史，回退至内存模式：\(error)")
+            do {
+                return try ModelContainer(for: PlaybackHistoryRecord.self,
+                                          configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+                } catch {
+                fatalError("无法初始化内存播放历史：\(error)")
+            }
+        }
     }()
     @StateObject private var sessionStore = PlayerSessionStore.shared
     @StateObject private var playerModel = VideoPlayerModel()
