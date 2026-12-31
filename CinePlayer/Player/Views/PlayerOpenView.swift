@@ -19,7 +19,17 @@ struct PlayerOpenView: View {
     @State private var showFileImporter = false
     @State private var urlInput = ""
     @State private var isDropTargeted = false
+    @State private var importErrorMessage: String?
     @FocusState private var isURLFieldFocused: Bool
+
+    private static var supportedFileTypes: [UTType] {
+        var types: [UTType] = [.data, .content, .movie, .video, .audiovisualContent]
+        for ext in ["mkv", "ts", "m2ts", "mts", "iso", "rmvb", "flv", "webm", "wmv", "vob", "avi"] {
+            types.append(contentsOf: UTType.types(tag: ext, tagClass: .filenameExtension, conformingTo: nil))
+        }
+        return types
+    }
+    
 
     private var hasURLInput: Bool {
         !urlInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -113,12 +123,32 @@ struct PlayerOpenView: View {
         )
         .fileImporter(
             isPresented: $showFileImporter,
-            allowedContentTypes: [.item],
-            allowsMultipleSelection: false
+            allowedContentTypes: Self.supportedFileTypes,
+            allowsMultipleSelection: true
         ) { result in
-            if case .success(let urls) = result, let url = urls.first {
-                openMedia(url: url)
+            switch result {
+            case .success(let urls):
+                if let url = urls.first {
+                    openMedia(url: url)
+                    } else {
+                    importErrorMessage = "未获取到任何文件路径"
+                }
+                case .failure(let error):
+                importErrorMessage = "打开文件失败：\(error.localizedDescription)"
             }
+        }
+        .alert(
+            "提示",
+            isPresented: Binding(
+                get: { importErrorMessage != nil },
+                set: { if !$0 { importErrorMessage = nil } }
+            )
+            ) {
+            Button("好", role: .cancel) {
+                importErrorMessage = nil
+            }
+            } message: {
+            Text(importErrorMessage ?? "")
         }
         #endif
     }
